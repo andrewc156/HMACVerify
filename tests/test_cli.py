@@ -51,3 +51,17 @@ def test_validation_exit_codes(monkeypatch):
         result = runner.invoke(app, ["validate"])
         assert result.exit_code == code
         assert "fixture" in result.output
+
+
+def test_validation_export_error(tmp_path):
+    result = CliRunner().invoke(app, ["validate", "--reference", "--json", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "Validation error" in result.output
+    assert not list(tmp_path.iterdir())
+
+
+def test_missing_dashboard_dependency(monkeypatch):
+    monkeypatch.setattr("importlib.util.find_spec", lambda name: None)
+    result = CliRunner().invoke(app, ["dashboard"])
+    assert result.exit_code == 2
+    assert "dashboard extra" in result.output

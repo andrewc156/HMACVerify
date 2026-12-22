@@ -99,3 +99,23 @@ def test_history_and_chart_controls(app, tmp_path):
     app.sidebar.radio[0].set_value("Experiment history").run()
     assert not app.exception and len(app.get("download_button")) == 1
     assert len(app.dataframe[0].value) == 8
+
+
+def test_packaged_dashboard_entry_point(tmp_path):
+    """Launch the exact target selected by the CLI in Streamlit's in-process runner."""
+    import subprocess
+    from unittest.mock import patch
+
+    from typer.testing import CliRunner
+
+    from hmacverify.cli import app as cli
+
+    with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0)) as server:
+        result = CliRunner().invoke(cli, ["dashboard", "--port", "8521", "--output", str(tmp_path)])
+    assert result.exit_code == 0
+    command = server.call_args.args[0]
+    assert "--server.address=127.0.0.1" in command and "--server.port=8521" in command
+    assert server.call_args.kwargs["env"]["HMACVERIFY_RESULTS"] == str(tmp_path.resolve())
+    page = AppTest.from_file(command[command.index("run") + 1], default_timeout=30).run()
+    assert not page.exception
+    assert page.metric[1].value == "28 / 28"
