@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hmacverify"
+version = "0.1.0"
+description = "Check HMAC-SHA-256 and HMAC-SHA-512 conformance, matrix encodings and performance"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+keywords = ["hmac", "rfc4231", "serialization", "numpy", "benchmarking"]
+dependencies = [
+  "numpy>=1.26.4",
+  "scipy>=1.13",
+  "pycryptodome>=3.20",
+  "typer>=0.16",
+  "rich>=13.8",
+]
+
+[project.optional-dependencies]
+benchmark = ["psutil>=6", "matplotlib>=3.9", "pandas>=2.2", "seaborn>=0.13.2"]
+dashboard = ["streamlit>=1.45", "plotly>=5.24", "pandas>=2.2"]
+dev = ["pytest>=8.3", "pytest-cov>=6", "hypothesis>=6.120", "ruff>=0.12", "mypy>=1.16"]
+notebook = ["jupyterlab>=4", "ipykernel>=6"]
+
+[project.scripts]
+hmacverify = "hmacverify.cli:app"
+
+[project.urls]
+Repository = "https://github.com/andrewc156/HMACVerify"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hmacverify = ["data/*.json", "py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["dashboard: requires the dashboard extra"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "experiments", "dashboard"]
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["scipy.*", "pandas.*", "seaborn.*", "plotly.*", "psutil.*", "streamlit.*"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+branch = true
+source = ["hmacverify"]
+
+[tool.coverage.report]
+show_missing = true
