@@ -1,5 +1,6 @@
 """Controlled stage timings and independently measured end-to-end latency."""
 
+import hmac
 import random
 from dataclasses import asdict
 from itertools import product
@@ -55,6 +56,7 @@ def measure(condition: Condition, profile: Profile, index: int) -> dict[str, Any
 
     for repetition in range(-profile.warmups, profile.repetitions):
         schedule.shuffle(pairs)
+        observed: dict[Algorithm, bytes] = {}
         for position, (algorithm, implementation) in enumerate(pairs):
             backend = BACKENDS[implementation]
             start = perf_counter_ns()
@@ -62,7 +64,7 @@ def measure(condition: Condition, profile: Profile, index: int) -> dict[str, Any
             generated = perf_counter_ns()
             payload = encode(matrix)
             encoded = perf_counter_ns()
-            backend(PUBLIC_KEY, payload, algorithm)
+            tag = backend(PUBLIC_KEY, payload, algorithm)
             finished = perf_counter_ns()
             size = len(payload)
             del matrix, payload
@@ -71,8 +73,13 @@ def measure(condition: Condition, profile: Profile, index: int) -> dict[str, Any
                 return BACKENDS[name](PUBLIC_KEY, encode(generate(condition, profile)), algo)
 
             before = perf_counter_ns()
-            pipeline()
+            repeated_tag = pipeline()
             elapsed = perf_counter_ns() - before
+            peer = observed.setdefault(algorithm, tag)
+            if not hmac.compare_digest(tag, peer) or not hmac.compare_digest(tag, repeated_tag):
+                raise RuntimeError(
+                    f"Tag mismatch for {condition}, {algorithm}, repetition {repetition}"
+                )
             if repetition < 0:
                 continue
             auth_ns = finished - encoded

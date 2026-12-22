@@ -123,3 +123,11 @@ def test_bad_cli_arguments(args, tmp_path):
     result = CliRunner().invoke(app, ["benchmark", "--output", str(tmp_path), *args])
     assert result.exit_code == 2
     assert not list(tmp_path.iterdir())
+
+
+def test_mismatch_stops_measurement(config, monkeypatch):
+    profile = load_profile(path=config)
+    case = next(profile.conditions())
+    monkeypatch.setitem(performance.BACKENDS, "stdlib", lambda *_: bytes(32))
+    with pytest.raises(RuntimeError, match=r"Tag mismatch.*dimension=2"):
+        performance.measure(case, profile, 0)

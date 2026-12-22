@@ -27,9 +27,12 @@ def git_revision() -> str | None:
 
 def environment() -> dict[str, str | int | None]:
     """Describe the interpreter, machine and installed scientific stack."""
+    system = platform.system()
+    release = platform.mac_ver()[0] if system == "Darwin" else platform.release()
     info: dict[str, str | int | None] = {
         "python": platform.python_version(),
-        "os": f"{platform.system()} {platform.release()}",
+        "os": f"{'macOS' if system == 'Darwin' else system} {release}",
+        "kernel": platform.release(),
         "architecture": platform.machine(),
         "processor": platform.processor() or None,
         "logical_cpus": os.cpu_count(),
