@@ -1,0 +1,60 @@
+{
+  "run_id": "20261222T080034Z-29ce49b6",
+  "started_utc": "2026-12-22T08:00:34.441239+00:00",
+  "profile": "custom",
+  "configuration": {
+    "dimensions": [
+      2,
+      4,
+      8,
+      16,
+      32,
+      64,
+      128,
+      256,
+      512,
+      1024,
+      2048
+    ],
+    "dtypes": [
+      "float64"
+    ],
+    "storages": [
+      "dense"
+    ],
+    "layouts": [
+      "C"
+    ],
+    "orders": [
+      "C"
+    ],
+    "byteorders": [
+      "little"
+    ],
+    "mode": "canonical",
+    "warmups": 1,
+    "repetitions": 10,
+    "seed": 4231,
+    "density": 0.1,
+    "memory_fraction": 0.35
+  },
+  "environment": {
+    "python": "3.12.7",
+    "os": "Darwin 27.2.0",
+    "architecture": "arm64",
+    "processor": "arm",
+    "logical_cpus": 8,
+    "openssl": "OpenSSL 3.6.2 7 Apr 2026",
+    "git_commit": "a3ad07fd55152e184c6fc855a135d811974e842f",
+    "hmacverify": "0.1.0",
+    "numpy": "2.0.0",
+    "scipy": "1.14.1",
+    "pycryptodome": "3.23.0",
+    "pandas": "2.2.2",
+    "matplotlib": "3.9.1",
+    "seaborn": "0.13.2",
+    "psutil": "7.2.2",
+    "streamlit": null,
+    "plotly": "5.24.1"
+  }
+}
