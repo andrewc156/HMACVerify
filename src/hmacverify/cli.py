@@ -149,3 +149,36 @@ def report(
     except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
         typer.echo(f"Report error — {exc}", err=True)
         raise typer.Exit(2) from exc
+
+
+@app.command()
+def dashboard(
+    output: Annotated[Path, typer.Option(help="Experiment directory root.")] = Path("results"),
+    port: Annotated[int, typer.Option(min=1, max=65535)] = 8501,
+) -> None:
+    """Serve the local Streamlit dashboard on the loopback interface."""
+    import os
+    import subprocess
+    import sys
+    from importlib.util import find_spec
+
+    if find_spec("streamlit") is None or find_spec("plotly") is None:
+        typer.echo("Install the dashboard extra with pip install '.[dashboard]'", err=True)
+        raise typer.Exit(2)
+    script = Path(__file__).parent / "dashboard" / "app.py"
+    command = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(script),
+        "--server.address=127.0.0.1",
+        f"--server.port={port}",
+        "--server.headless=true",
+        "--browser.gatherUsageStats=false",
+    ]
+    result = subprocess.run(
+        command, env={**os.environ, "HMACVERIFY_RESULTS": str(output.resolve())}
+    )
+    if result.returncode:
+        raise typer.Exit(2)
