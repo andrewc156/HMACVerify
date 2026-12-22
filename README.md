@@ -87,6 +87,8 @@ Read the [binary specification](docs/serialization_specification.md) for offsets
 
 ## Experiments
 
+[Download the four completed runs](docs/results/README.md) for 64,120 observations, summary statistics, environment details and figures.
+
 ```bash
 hmacverify benchmark --profile quick
 hmacverify benchmark --profile standard
