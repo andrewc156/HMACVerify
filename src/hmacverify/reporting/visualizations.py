@@ -200,18 +200,19 @@ def render_figures(data: dict[str, Any], folder: Path) -> list[str]:
         names.append(name)
         figure.clear()
 
-    style = {
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.edgecolor": "#B9CAD4",
-        "axes.labelcolor": INK,
-        "xtick.color": MUTED,
-        "ytick.color": MUTED,
-        "font.size": 10,
-        "pdf.fonttype": 42,
-        "svg.fonttype": "none",
-    }
-    with mpl.rc_context(style):
+    with mpl.rc_context(
+        {
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.edgecolor": "#B9CAD4",
+            "axes.labelcolor": INK,
+            "xtick.color": MUTED,
+            "ytick.color": MUTED,
+            "font.size": 10,
+            "pdf.fonttype": 42,
+            "svg.fonttype": "none",
+        }
+    ):
         save("reference", _heatmap(data["checks"], True))
         save("agreement", _heatmap(data["checks"], False))
         save(
