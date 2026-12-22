@@ -46,6 +46,7 @@ target-version = "py312"
 line-length = 100
 
 [tool.ruff.lint]
+allowed-confusables = ["×", "–", "’", "µ"]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["E501"]
 

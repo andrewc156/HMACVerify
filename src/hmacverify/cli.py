@@ -116,10 +116,36 @@ def benchmark(
                 resume=resume,
                 progress=advance,
             )
+        from hmacverify.reporting.report import build_report
+
+        with console.status("Rendering statistics and publication figures"):
+            build_report(folder)
         console.print(f"Saved {folder}")
     except ImportError as exc:
         typer.echo("Install the benchmark extra with pip install '.[benchmark]'", err=True)
         raise typer.Exit(2) from exc
     except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
         typer.echo(f"Experiment error — {exc}", err=True)
+        raise typer.Exit(2) from exc
+
+
+@app.command()
+def report(
+    run_id: Annotated[
+        str | None, typer.Option(help="Completed run ID. Defaults to latest.")
+    ] = None,
+    output: Annotated[Path, typer.Option(help="Experiment directory root.")] = Path("results"),
+) -> None:
+    """Regenerate statistics and plots from a completed run without retiming."""
+    try:
+        from hmacverify.reporting.report import build_report, find_run
+
+        folder = find_run(output, run_id)
+        build_report(folder)
+        console.print(f"Saved {folder / 'report.md'}")
+    except ImportError as exc:
+        typer.echo("Install the benchmark extra with pip install '.[benchmark]'", err=True)
+        raise typer.Exit(2) from exc
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        typer.echo(f"Report error — {exc}", err=True)
         raise typer.Exit(2) from exc
