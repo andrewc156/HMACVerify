@@ -48,3 +48,109 @@ def test_explicit_zero_and_order(constructor):
         np.testing.assert_array_equal(result.toarray(), a.toarray())
         assert blob == serialize(result, order=order, byteorder="big")
         assert blob != serialize(a.toarray(), order=order, byteorder="big")
+
+
+@pytest.mark.parametrize(
+    "fmt,bits",
+    [
+        ("f4", [0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC00001, 0x7F800023]),
+        (
+            "f8",
+            [
+                0,
+                1 << 63,
+                0x7FF0000000000000,
+                0xFFF0000000000000,
+                0x7FF8000000000001,
+                0x7FF0000000000023,
+            ],
+        ),
+    ],
+)
+def test_ieee_bits(fmt, bits):
+    for prefix in "<>":
+        array = np.array(bits, dtype=prefix + "u" + fmt[-1]).reshape(2, 3).view(prefix + fmt)
+        for endian in ("little", "big"):
+            expected = b"".join(value.to_bytes(array.itemsize, endian) for value in bits)
+            encoded = serialize(array, byteorder=endian)
+            assert encoded[32:] == expected
+            assert reference_bytes(array, byteorder=endian) == encoded
+            assert deserialize(encoded).view("u" + fmt[-1]).ravel().tolist() == bits
+
+
+@pytest.mark.parametrize(
+    "matrix",
+    [
+        np.zeros(2),
+        np.zeros((2, 2, 2)),
+        np.array([[True]]),
+        np.zeros((1, 1), dtype="float16"),
+        np.zeros((2, 2), dtype=object),
+        np.ma.array([[1]], mask=True),
+        sparse.csc_matrix((2, 2)),
+    ],
+)
+def test_reject_unsupported(matrix):
+    with pytest.raises((TypeError, ValueError)):
+        serialize(matrix)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"dtype": "uint8"}, {"order": "A"}, {"byteorder": "native"}, {"mode": "csv"}]
+)
+def test_no_implicit_cast_or_default_fallback(kwargs):
+    with pytest.raises((TypeError, ValueError)):
+        serialize(np.array([[65535]], dtype="uint16"), **kwargs)
+
+
+@pytest.mark.parametrize(
+    "offset,value", [(0, 0), (4, 2), (5, 0), (5, 11), (6, 0), (6, 4), (7, 4), (15, 9), (31, 5)]
+)
+def test_malformed_header(offset, value):
+    blob = bytearray(serialize(np.ones((2, 2), dtype="uint8")))
+    blob[offset] = value
+    with pytest.raises(ValueError):
+        deserialize(bytes(blob))
+
+
+def test_truncated_and_trailing_payloads():
+    blob = serialize(np.ones((1, 1)))
+    for invalid in (b"", blob[:31], blob[:-1], blob + b"\0"):
+        with pytest.raises(ValueError):
+            deserialize(invalid)
+
+
+def test_sparse_normalization():
+    left = sparse.coo_array(([0, 3, 2], ([0, 1, 0], [0, 2, 1])), shape=(2, 3))
+    right = sparse.coo_matrix(([2, 0, 3], ([0, 0, 1], [1, 0, 2])), shape=(2, 3))
+    assert serialize(left) == serialize(right)
+    right.eliminate_zeros()
+    assert serialize(left) != serialize(right)
+    for duplicate in [
+        sparse.coo_matrix(([1, 2], ([0, 0], [0, 0]))),
+        sparse.csr_matrix(([1, 2], [0, 0], [0, 2]), shape=(1, 1)),
+    ]:
+        for method in (serialize, reference_bytes):
+            with pytest.raises(ValueError):
+                method(duplicate)
+
+
+@pytest.mark.parametrize(
+    "kind,offset,value",
+    [
+        ("coo", 32, 3),
+        ("coo", 40, 9),
+        ("coo", 48, 0),
+        ("csr", 40, 1),
+        ("csr", 48, 3),
+        ("csr", 64, 9),
+    ],
+)
+def test_invalid_sparse_encoding(kind, offset, value):
+    matrix = sparse.eye(2, format=kind)
+    blob = bytearray(serialize(matrix))
+    blob[offset] = value
+    if kind == "coo" and offset == 48:
+        blob[64] = 0
+    with pytest.raises(ValueError):
+        deserialize(bytes(blob))

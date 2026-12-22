@@ -21,3 +21,33 @@ def test_environment() -> None:
 def test_module_entry_point() -> None:
     output = subprocess.check_output([sys.executable, "-m", "hmacverify", "environment"])
     assert json.loads(output) == environment()
+
+
+def test_individual_exports(tmp_path):
+    import csv
+
+    runner = CliRunner()
+    a, b = tmp_path / "nested/out.json", tmp_path / "out.csv"
+    result = runner.invoke(app, ["validate", "--reference", "--json", str(a), "--csv", str(b)])
+    assert result.exit_code == 0, result.output
+    with b.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    data = json.loads(a.read_text(encoding="utf-8"))
+    assert len(data) == len(rows) == 28
+    assert [r["expected"] for r in rows] == [r["actual"] for r in data]
+    assert all(r["kind"] == "reference" for r in data)
+    assert runner.invoke(app, ["validate", "--csv", str(a), "--json", str(a)]).exit_code == 2
+
+
+def test_validation_exit_codes(monkeypatch):
+    from hmacverify.models import Check
+
+    runner = CliRunner()
+    for status, code in (("failed", 1), ("error", 2)):
+        monkeypatch.setattr(
+            "hmacverify.cli.run_checks",
+            lambda status=status, **kw: [Check("matrix", "fixture", status)],
+        )
+        result = runner.invoke(app, ["validate"])
+        assert result.exit_code == code
+        assert "fixture" in result.output
