@@ -1,0 +1,33 @@
+{
+  "dimensions": [
+    2,
+    16,
+    64
+  ],
+  "dtypes": [
+    "uint16",
+    "float64"
+  ],
+  "storages": [
+    "dense",
+    "csr",
+    "coo"
+  ],
+  "layouts": [
+    "C",
+    "F"
+  ],
+  "orders": [
+    "C",
+    "F"
+  ],
+  "byteorders": [
+    "little"
+  ],
+  "mode": "canonical",
+  "warmups": 1,
+  "repetitions": 5,
+  "seed": 4231,
+  "density": 0.1,
+  "memory_fraction": 0.35
+}

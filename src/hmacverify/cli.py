@@ -82,3 +82,44 @@ def validate(
         raise typer.Exit(2)
     if any(c.status != "passed" for c in checks):
         raise typer.Exit(1)
+
+
+@app.command()
+def benchmark(
+    profile: Annotated[str | None, typer.Option(help="quick (default), standard or full")] = None,
+    config: Annotated[Path | None, typer.Option(help="Read a custom JSON profile.")] = None,
+    resume: Annotated[str | None, typer.Option(help="Continue a saved run by ID.")] = None,
+    output: Annotated[Path, typer.Option(help="Experiment directory root.")] = Path("results"),
+) -> None:
+    """Benchmark both libraries on a reproducible set of numerical matrices."""
+    if sum(option is not None for option in (profile, config, resume)) > 1:
+        raise typer.BadParameter("Select only one of --profile, --config and --resume")
+    try:
+        from rich.progress import Progress
+
+        from hmacverify.benchmarks.runner import run_experiment
+
+        with Progress(console=console, disable=not console.is_terminal) as progress:
+            task = progress.add_task("Validating", total=None)
+
+            def advance(run_id: str, completed: int, total: int) -> None:
+                if completed == 0:
+                    progress.console.print(f"Run {run_id}")
+                progress.update(
+                    task, description="Matrix configurations", completed=completed, total=total
+                )
+
+            folder = run_experiment(
+                output,
+                profile_name=profile or "quick",
+                config=config,
+                resume=resume,
+                progress=advance,
+            )
+        console.print(f"Saved {folder}")
+    except ImportError as exc:
+        typer.echo("Install the benchmark extra with pip install '.[benchmark]'", err=True)
+        raise typer.Exit(2) from exc
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        typer.echo(f"Experiment error — {exc}", err=True)
+        raise typer.Exit(2) from exc
