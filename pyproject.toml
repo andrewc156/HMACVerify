@@ -9,7 +9,10 @@ description = "Check HMAC-SHA-256 and HMAC-SHA-512 conformance, matrix encodings
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12"
-keywords = ["hmac", "rfc4231", "serialization", "numpy", "benchmarking"]
+keywords = [
+  "cryptography", "python", "hmac", "sha256", "sha512", "rfc4231", "numpy",
+  "pycryptodome", "serialization", "benchmarking", "conformance-testing",
+]
 dependencies = [
   "numpy>=1.26.4",
   "scipy>=1.13",

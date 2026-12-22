@@ -154,3 +154,29 @@ def test_invalid_sparse_encoding(kind, offset, value):
         blob[64] = 0
     with pytest.raises(ValueError):
         deserialize(bytes(blob))
+
+
+@pytest.mark.parametrize(
+    "storage,order,index_words,values",
+    [
+        ("csr", "C", [2, 0, 1, 2, 2, 0], [5, 7]),
+        ("csr", "F", [2, 0, 1, 1, 2, 1, 0], [7, 5]),
+        ("coo", "C", [2, 0, 1, 2, 0], [5, 7]),
+        ("coo", "F", [2, 1, 0, 0, 2], [7, 5]),
+    ],
+)
+def test_sparse_manual_payloads(storage, order, index_words, values):
+    source = sparse.coo_matrix(np.array([[0, 0, 5], [7, 0, 0]], dtype="uint8")).asformat(storage)
+    for byteorder in ("little", "big"):
+        expected = b"".join(i.to_bytes(8, byteorder) for i in index_words) + bytes(values)
+        for codec in (serialize, reference_bytes):
+            assert codec(source, mode="raw", order=order, byteorder=byteorder) == expected
+
+
+def test_reversed_and_broadcast_views():
+    a = np.arange(20, dtype=">u4").reshape((4, 5))
+    for view in (a[::-1, ::-2], np.broadcast_to(a[1:2], (5, 5))):
+        for order in "CF":
+            blob = serialize(view, order=order)
+            assert blob == reference_bytes(view, order=order)
+            np.testing.assert_array_equal(deserialize(blob), view)

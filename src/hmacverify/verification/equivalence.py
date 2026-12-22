@@ -40,18 +40,18 @@ def compare_tags(
     tags: dict[str, bytes] = {}
     errors = []
     for name, backend in BACKENDS.items():
+        inputs: list[bytes] = []
         try:
-            inputs: list[bytes] = []
             value = backend(
                 key, message, algorithm, observe=inputs.append if captured is not None else None
             )
-            if captured is not None and len(inputs) == 1:
-                captured[name] = inputs[0]
             if len(value) != TAG_BYTES[algorithm]:
                 raise ValueError("Invalid HMAC length")
             tags[name] = value
         except Exception as exc:
             errors.append(f"{name} {type(exc).__name__}")
+        if captured is not None and len(inputs) == 1:
+            captured[name] = inputs[0]
     a, b = tags.get("stdlib"), tags.get("pycryptodome")
     status = "error" if a is None or b is None else outcome(hmac.compare_digest(a, b))
     return Check(

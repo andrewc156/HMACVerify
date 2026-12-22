@@ -12,23 +12,27 @@ from hmacverify.verification import BACKENDS
 from hmacverify.verification.equivalence import compare_tags
 
 
-def matches_spec(matrix: Matrix, intended: Matrix) -> bool:
-    """Compare dimensions, numerical type, storage and values, including stored zeros."""
-    storage = storage_of(matrix)
-    if (
-        storage != storage_of(intended)
-        or matrix.shape != intended.shape
-        or matrix.dtype.name != intended.dtype.name
-    ):
-        return False
+def specification_difference(matrix: Matrix, intended: Matrix) -> str:
+    """Describe the first numerical mismatch, separating values from stored coordinates."""
+    if storage_of(matrix) != storage_of(intended):
+        return "Storage representation differs"
+    if matrix.shape != intended.shape:
+        return "Matrix dimensions differ"
+    if matrix.dtype.name != intended.dtype.name:
+        return "Numerical type differs"
     if isinstance(matrix, np.ndarray) or isinstance(intended, np.ndarray):
-        return bool(np.array_equal(matrix, intended, equal_nan=True))
+        return "" if np.array_equal(matrix, intended, equal_nan=True) else "Numerical values differ"
     left, right = matrix.tocoo(), intended.tocoo()
     li = np.lexsort((left.col, left.row))
     ri = np.lexsort((right.col, right.row))
-    return all(
-        np.array_equal(a[li], b[ri], equal_nan=True)
-        for a, b in ((left.row, right.row), (left.col, right.col), (left.data, right.data))
+    if not np.array_equal(left.row[li], right.row[ri]) or not np.array_equal(
+        left.col[li], right.col[ri]
+    ):
+        return "Stored sparse coordinates differ"
+    return (
+        ""
+        if np.array_equal(left.data[li], right.data[ri], equal_nan=True)
+        else "Numerical values differ"
     )
 
 
@@ -44,12 +48,14 @@ def validate_matrix(
 ) -> list[Check]:
     """Check against an independent fixture. A byte mismatch never hides agreement or vice versa."""
     try:
+        difference = specification_difference(matrix, intended)
         spec = Check(
             "matrix",
             case,
-            outcome(matches_spec(matrix, intended)),
+            outcome(not difference),
             expected=f"{intended.shape} {intended.dtype.name} {storage_of(intended)}",
             actual=f"{matrix.shape} {matrix.dtype.name} {storage_of(matrix)}",
+            detail=difference,
         )
     except (TypeError, ValueError) as exc:
         spec = Check("matrix", case, "failed", detail=str(exc))

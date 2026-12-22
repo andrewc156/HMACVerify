@@ -73,3 +73,24 @@ def test_empty_matrix_is_still_a_message():
     empty = np.zeros((2, 0))
     assert serialize(empty, mode="raw") == b""
     assert all(c.status == "passed" for c in validate_matrix("empty", empty, empty, mode="raw"))
+
+
+def test_failure_after_input_is_not_an_input_failure():
+    with patch.object(HMAC, "new", side_effect=RuntimeError("failed after receipt")) as spy:
+        rows = validate_matrix("backend error", A, A.copy(), mode="raw", byteorder="big")
+    assert spy.call_count == 2
+    assert all(call.args[1] == bytes.fromhex("0001000200030004") for call in spy.call_args_list)
+    assert all(c.status == "passed" for c in rows if c.kind == "library_input")
+    assert [c.status for c in rows if c.kind == "agreement"] == ["error", "error"]
+    assert all(c.actual and c.peer_actual is None for c in rows if c.kind == "agreement")
+
+
+def test_sparse_specification_distinguishes_coordinates_and_values():
+    intended = sparse.coo_matrix(([1, 0], ([0, 0], [0, 1])), shape=(1, 2))
+    implicit = sparse.coo_matrix([[1, 0]])
+    changed = sparse.coo_matrix([[1, 2]])
+    assert (
+        validate_matrix("implicit", implicit, intended)[0].detail
+        == "Stored sparse coordinates differ"
+    )
+    assert validate_matrix("changed", changed, intended)[0].detail == "Numerical values differ"
